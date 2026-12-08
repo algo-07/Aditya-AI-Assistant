@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aditya AI</title>
+<style>
+:root{--bg:#fff;--ink:#20242c;--muted:#7a818d;--line:#e8eaee;--soft:#f6f7f9;--blue:#2563eb}
+*{box-sizing:border-box}body{margin:0;height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{height:100vh;max-width:1050px;margin:auto;display:flex;flex-direction:column}.top{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:650;font-size:16px}
+main{width:min(760px,calc(100% - 32px));margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column}.welcome{text-align:center;padding:72px 0 25px}.avatar{width:48px;height:48px;border-radius:16px;background:#202938;color:white;display:grid;place-items:center;margin:0 auto 16px;font-size:21px}.welcome h1{font-size:27px;letter-spacing:-.7px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0}
+.prompts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0}.prompt{border:1px solid var(--line);background:white;border-radius:20px;padding:9px 13px;color:#505967;font:inherit;font-size:13px;cursor:pointer}.prompt:hover{background:var(--soft)}
+.chat{flex:1;overflow:auto;padding:16px 2px 20px;display:flex;flex-direction:column;gap:16px}.message{display:flex;gap:10px;max-width:90%;align-items:flex-start}.message.user{align-self:flex-end;flex-direction:row-reverse}.bubble{padding:12px 15px;border-radius:16px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}.user .bubble{background:#edf3ff}.mini{width:28px;height:28px;flex:0 0 28px;border-radius:9px;background:#202938;color:white;display:grid;place-items:center;font-size:12px}
+.bottom{padding:12px 0 22px}.filelist{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}.file{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 9px;color:#596273;cursor:pointer}.composer{border:1px solid #dfe3ea;border-radius:18px;padding:9px;display:flex;align-items:flex-end;gap:8px;box-shadow:0 8px 28px #1720330b}.composer textarea{border:0;outline:0;resize:none;flex:1;min-height:40px;max-height:130px;padding:9px 4px;font:inherit}.icon{height:38px;width:38px;border:0;border-radius:12px;background:transparent;color:#697386;cursor:pointer;font-size:21px}.icon:hover{background:var(--soft)}.send{background:var(--blue);color:white;font-size:17px}.send:hover{background:#1d4ed8}.note{text-align:center;font-size:11px;color:#a0a5ad;margin-top:9px}.hidden{display:none!important}
+@media(max-width:600px){.welcome{padding-top:48px}.welcome h1{font-size:23px}.message{max-width:100%}}
+</style>
+</head>
+<body><div class="app">
+<header class="top">Aditya AI</header>
+<main>
+<section class="welcome" id="welcome"><div class="avatar">A</div><h1>Hi, I'm Aditya's AI assistant.</h1><p>Ask me anything about Aditya, his skills, education, or projects.</p></section>
+<div class="prompts" id="prompts">
+<button class="prompt" data-q="Tell me about Aditya.">About Aditya</button>
+<button class="prompt" data-q="What technical skills does Aditya have?">Skills</button>
+<button class="prompt" data-q="Tell me about Aditya's projects.">Projects</button>
+<button class="prompt" data-q="What has Aditya learned about AWS?">AWS Cloud Quest</button>
+</div>
+<section class="chat" id="chat" aria-live="polite"></section>
+<div class="bottom"><div class="filelist" id="filelist"></div><div class="composer">
+<button class="icon" id="attach" title="Upload a document">＋</button><textarea id="question" rows="1" placeholder="Ask about Aditya..."></textarea><button class="icon send" id="send" title="Send">↑</button><input id="files" type="file" multiple class="hidden" accept=".pdf,.docx,.txt" />
+</div><div class="note">Ask about Aditya or attach PDF, DOCX, or TXT files for context. Your message and attachments are sent to the AI service.</div></div>
+</main></div>
+<script>
+const chat=document.getElementById('chat'),qbox=document.getElementById('question'),fileInput=document.getElementById('files');
+let chosen=[],conversation=[];
+function add(text,who='assistant',files=[]){const row=document.createElement('div');row.className='message '+(who==='user'?'user':'');const av=document.createElement('div');av.className='mini';av.textContent=who==='user'?'A':'✦';const b=document.createElement('div');b.className='bubble';b.textContent=text;files.forEach(f=>{const p=document.createElement('div');p.className='file';p.textContent='📄 '+f.name;b.appendChild(p)});row.append(av,b);chat.appendChild(row);chat.scrollTop=chat.scrollHeight;return b}
+function renderFiles(){const box=document.getElementById('filelist');box.innerHTML='';chosen.forEach((f,i)=>{const x=document.createElement('button');x.className='file';x.textContent=f.name+' ×';x.onclick=()=>{chosen.splice(i,1);renderFiles()};box.appendChild(x)})}
+async function send(text){const q=(text??qbox.value).trim();if(!q&&!chosen.length)return;document.getElementById('welcome').classList.add('hidden');document.getElementById('prompts').classList.add('hidden');const files=chosen.slice(),message=q||'Please use the attached document.';add(message,'user',files);conversation.push({role:'user',content:message});qbox.value='';qbox.style.height='auto';const responseBubble=add('Thinking...');try{const form=new FormData();form.append('messages',JSON.stringify(conversation));files.forEach(f=>form.append('files',f,f.name));const response=await fetch('/api/chat',{method:'POST',body:form});const data=await response.json();if(!response.ok)throw new Error(data.detail||'The request failed.');responseBubble.textContent=data.answer;conversation.push({role:'assistant',content:data.answer})}catch(error){responseBubble.textContent='Unable to get a response: '+error.message;conversation.pop()}}
+document.getElementById('send').onclick=()=>send();qbox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});qbox.addEventListener('input',()=>{qbox.style.height='auto';qbox.style.height=Math.min(qbox.scrollHeight,130)+'px'});document.getElementById('attach').onclick=()=>fileInput.click();fileInput.onchange=e=>{for(const f of e.target.files)if(!chosen.some(x=>x.name===f.name&&x.size===f.size))chosen.push(f);renderFiles();fileInput.value=''};document.querySelectorAll('.prompt').forEach(b=>b.onclick=()=>send(b.dataset.q));
+</script></body></html>

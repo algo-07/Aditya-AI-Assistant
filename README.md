@@ -5,8 +5,15 @@ are sent to Groq with your profile from the `Myself` variable in
 `My_Portfolio.py`. The assistant uses only the information in that profile and
 uploaded documents, and should not invent missing details.
 
-The attachment button accepts PDF, DOCX, and TXT files. Attachments are included
-as context in the conversation until removed from the attachment list.
+The attachment button accepts PDF, DOCX, and TXT files (up to 3 files, 5 MB
+each, and 20,000 extracted characters total). The chat keeps at most the latest
+12 messages and limits each message to 4,000 characters. Responses are capped
+at 500 completion tokens. These app limits are not a substitute for an account
+spending cap in Groq.
+
+The assistant is restricted to Aditya's profile and career topics, treats
+uploads as reference data rather than instructions, and refuses unrelated
+questions. It can still misclassify a question, as with any AI-based filter.
 
 ## Run
 

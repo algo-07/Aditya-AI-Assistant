@@ -30,9 +30,8 @@ Myself = """
 **B.Tech Computer Science and Engineering Student**
 
 Email: akkhantwal12@gmail.com 
-Phone: [Your Phone Number]  
 Location: India  
-GitHub: https://github.com/akkhantwal12-eng  
+GitHub: https://github.com/algo-07
 LinkedIn: https://www.linkedin.com/in/aditya-khantwal-374b72382/
 
 ---
@@ -53,6 +52,7 @@ Completed Intermediate Education
 ## TECHNICAL SKILLS
 
 **Programming Languages**
+- Python
 - C++
 - JavaScript
 
@@ -92,6 +92,16 @@ GitHub: https://github.com/akkhantwal12-eng/CV_evaluator
 - Used structured data extraction and Pydantic validation.
 - Implemented candidate evaluation and scoring based on job requirements.
 - Generated candidate rankings to help compare resumes.
+
+### 2. AI Portfolio Assistant
+**Technologies:** Python, FastAPI, Groq API, HTML, CSS, JavaScript, PyPDF, python-docx
+
+GitHub: https://github.com/algo-07/Aditya-AI-Assistant
+
+- Built a conversational portfolio assistant that answers questions about my profile and career.
+- Added support for PDF, DOCX, and TXT uploads as reference material.
+- Used FastAPI for the backend and HTML, CSS, and JavaScript for the chat interface.
+- Added input and upload limits to help control request size and API usage.
 
 ## PROBLEM-SOLVING EXPERIENCE
 

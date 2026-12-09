@@ -10,6 +10,7 @@
 main{width:min(760px,calc(100% - 32px));margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column}.welcome{text-align:center;padding:72px 0 25px}.avatar{width:48px;height:48px;border-radius:16px;background:#202938;color:white;display:grid;place-items:center;margin:0 auto 16px;font-size:21px}.welcome h1{font-size:27px;letter-spacing:-.7px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0}
 .prompts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0}.prompt{border:1px solid var(--line);background:white;border-radius:20px;padding:9px 13px;color:#505967;font:inherit;font-size:13px;cursor:pointer}.prompt:hover{background:var(--soft)}
 .chat{flex:1;overflow:auto;padding:16px 2px 20px;display:flex;flex-direction:column;gap:16px}.message{display:flex;gap:10px;max-width:90%;align-items:flex-start}.message.user{align-self:flex-end;flex-direction:row-reverse}.bubble{padding:12px 15px;border-radius:16px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}.user .bubble{background:#edf3ff}.mini{width:28px;height:28px;flex:0 0 28px;border-radius:9px;background:#202938;color:white;display:grid;place-items:center;font-size:12px}
+.assistant .bubble{white-space:normal}.assistant .bubble p{margin:0 0 .65em}.assistant .bubble p:last-child{margin-bottom:0}.assistant .bubble h1,.assistant .bubble h2,.assistant .bubble h3,.assistant .bubble h4,.assistant .bubble h5,.assistant .bubble h6{line-height:1.3;margin:.8em 0 .35em}.assistant .bubble h1{font-size:1.35em}.assistant .bubble h2{font-size:1.2em}.assistant .bubble h3,.assistant .bubble h4,.assistant .bubble h5,.assistant .bubble h6{font-size:1.05em}.assistant .bubble ul,.assistant .bubble ol{margin:.35em 0;padding-left:1.5em}.assistant .bubble li+li{margin-top:.2em}.assistant .bubble a{color:var(--blue);text-decoration:underline;overflow-wrap:anywhere}.assistant .bubble code,.assistant .bubble pre{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}.assistant .bubble code{background:#e8ebf0;border-radius:4px;padding:.1em .3em;font-size:.92em}.assistant .bubble pre{white-space:pre;overflow-x:auto;background:#202938;color:#f6f7f9;border-radius:10px;padding:12px;margin:.6em 0}.assistant .bubble pre code{background:none;color:inherit;padding:0;font-size:.9em}.assistant .bubble blockquote{margin:.6em 0;padding-left:12px;border-left:3px solid #cbd5e1;color:#596273}
 .bottom{padding:12px 0 22px}.filelist{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}.file{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 9px;color:#596273;cursor:pointer}.composer{border:1px solid #dfe3ea;border-radius:18px;padding:9px;display:flex;align-items:flex-end;gap:8px;box-shadow:0 8px 28px #1720330b}.composer textarea{border:0;outline:0;resize:none;flex:1;min-height:40px;max-height:130px;padding:9px 4px;font:inherit}.icon{height:38px;width:38px;border:0;border-radius:12px;background:transparent;color:#697386;cursor:pointer;font-size:21px}.icon:hover{background:var(--soft)}.send{background:var(--blue);color:white;font-size:17px}.send:hover{background:#1d4ed8}.note{text-align:center;font-size:11px;color:#a0a5ad;margin-top:9px}.hidden{display:none!important}
 @media(max-width:600px){.welcome{padding-top:48px}.welcome h1{font-size:23px}.message{max-width:100%}}
 </style>
@@ -29,11 +30,68 @@ main{width:min(760px,calc(100% - 32px));margin:0 auto;flex:1;min-height:0;displa
 <button class="icon" id="attach" title="Upload a document">＋</button><textarea id="question" rows="1" maxlength="4000" placeholder="Ask about Aditya..."></textarea><button class="icon send" id="send" title="Send">↑</button><input id="files" type="file" multiple class="hidden" accept=".pdf,.docx,.txt" />
 </div><div class="note">Ask about Aditya or attach up to 3 PDF, DOCX, or TXT files (5 MB each). Your message and attachments are sent to the AI service.</div></div>
 </main></div>
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 <script>
 const chat=document.getElementById('chat'),qbox=document.getElementById('question'),fileInput=document.getElementById('files');
-let chosen=[],conversation=[];
-function add(text,who='assistant',files=[]){const row=document.createElement('div');row.className='message '+(who==='user'?'user':'');const av=document.createElement('div');av.className='mini';av.textContent=who==='user'?'A':'✦';const b=document.createElement('div');b.className='bubble';b.textContent=text;files.forEach(f=>{const p=document.createElement('div');p.className='file';p.textContent='📄 '+f.name;b.appendChild(p)});row.append(av,b);chat.appendChild(row);chat.scrollTop=chat.scrollHeight;return b}
+const MAX_HISTORY_MESSAGES=24,HISTORY_WARNING_AT=20;
+let chosen=[],conversation=[],limitWarningShown=false;
+function renderAssistantMarkdown(element,text){if(typeof marked==='undefined'||typeof DOMPurify==='undefined'){element.textContent=text;return}const html=marked.parse(text,{gfm:true,breaks:true});element.innerHTML=DOMPurify.sanitize(html,{ALLOWED_TAGS:['p','br','strong','em','del','h1','h2','h3','h4','h5','h6','ul','ol','li','blockquote','pre','code','a','hr','table','thead','tbody','tr','th','td'],ALLOWED_ATTR:['href','title']})}
+function add(text,who='assistant',files=[]){const row=document.createElement('div');row.className='message '+(who==='user'?'user':'assistant');const av=document.createElement('div');av.className='mini';av.textContent=who==='user'?'A':'✦';const b=document.createElement('div');b.className='bubble';if(who==='user')b.textContent=text;else renderAssistantMarkdown(b,text);files.forEach(f=>{const p=document.createElement('div');p.className='file';p.textContent='📄 '+f.name;b.appendChild(p)});row.append(av,b);chat.appendChild(row);chat.scrollTop=chat.scrollHeight;return b}
 function renderFiles(){const box=document.getElementById('filelist');box.innerHTML='';chosen.forEach((f,i)=>{const x=document.createElement('button');x.className='file';x.textContent=f.name+' ×';x.onclick=()=>{chosen.splice(i,1);renderFiles()};box.appendChild(x)})}
-async function send(text){const q=(text??qbox.value).trim();if(!q&&!chosen.length)return;document.getElementById('welcome').classList.add('hidden');document.getElementById('prompts').classList.add('hidden');const files=chosen.slice(),message=q||'Please use the attached document.';add(message,'user',files);conversation.push({role:'user',content:message});qbox.value='';qbox.style.height='auto';const responseBubble=add('Thinking...');try{const form=new FormData();form.append('messages',JSON.stringify(conversation));files.forEach(f=>form.append('files',f,f.name));const response=await fetch('/api/chat',{method:'POST',body:form});const data=await response.json();if(!response.ok)throw new Error(data.detail||'The request failed.');responseBubble.textContent=data.answer;conversation.push({role:'assistant',content:data.answer})}catch(error){responseBubble.textContent='Unable to get a response: '+error.message;conversation.pop()}}
+async function readAnswerStream(response,onText){
+  if(!response.body)throw new Error('The response stream is unavailable.');
+  const reader=response.body.getReader(),decoder=new TextDecoder();
+  let buffer='',answer='';
+  function consume(event){
+    const data=event.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trim()).join('\n');
+    if(!data)return;
+    const payload=JSON.parse(data);
+    if(payload.error)throw new Error(payload.error);
+    if(typeof payload.replace==='string'){answer=payload.replace;onText(answer)}
+    if(typeof payload.token==='string'){answer+=payload.token;onText(answer);chat.scrollTop=chat.scrollHeight}
+  }
+  while(true){
+    const {done,value}=await reader.read();
+    if(value)buffer+=decoder.decode(value,{stream:!done});
+    if(done)buffer+=decoder.decode();
+    const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop();
+    events.forEach(consume);
+    if(done)break;
+  }
+  if(buffer.trim())consume(buffer);
+  return answer;
+}
+async function send(text){
+  const q=(text??qbox.value).trim();
+  if(!q&&!chosen.length)return;
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('prompts').classList.add('hidden');
+  const files=chosen.slice(),message=q||'Please use the attached document.',previousConversation=conversation;
+  add(message,'user',files);
+  conversation=[...conversation,{role:'user',content:message}].slice(-MAX_HISTORY_MESSAGES);
+  qbox.value='';qbox.style.height='auto';
+  const responseBubble=add('Thinking...');
+  try{
+    const form=new FormData();
+    form.append('messages',JSON.stringify(conversation));
+    files.forEach(f=>form.append('files',f,f.name));
+    const response=await fetch('/api/chat',{method:'POST',body:form});
+    if(!response.ok){
+      const data=await response.json();
+      throw new Error(data.detail||'The request failed.');
+    }
+    const answer=await readAnswerStream(response,text=>{renderAssistantMarkdown(responseBubble,text)});
+    conversation.push({role:'assistant',content:answer});
+    if(!limitWarningShown&&conversation.length>=HISTORY_WARNING_AT){
+      add("We're getting close to the chat context limit. I can keep the latest 24 messages in context; older messages will be dropped as you continue. Summarize anything important if you want me to retain it.",'assistant');
+      limitWarningShown=true;
+    }
+    conversation=conversation.slice(-MAX_HISTORY_MESSAGES);
+  }catch(error){
+    responseBubble.textContent='Unable to get a response: '+error.message;
+    conversation=previousConversation;
+  }
+}
 document.getElementById('send').onclick=()=>send();qbox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});qbox.addEventListener('input',()=>{qbox.style.height='auto';qbox.style.height=Math.min(qbox.scrollHeight,130)+'px'});document.getElementById('attach').onclick=()=>fileInput.click();fileInput.onchange=e=>{let rejected=false;for(const f of e.target.files){if(chosen.some(x=>x.name===f.name&&x.size===f.size))continue;if(f.size>5*1024*1024||chosen.length>=3){rejected=true;continue}chosen.push(f)}if(rejected)alert('Attach up to 3 files, each no larger than 5 MB.');renderFiles();fileInput.value=''};document.querySelectorAll('.prompt').forEach(b=>b.onclick=()=>send(b.dataset.q));
 </script></body></html>

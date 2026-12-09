@@ -5,7 +5,6 @@ import json
 import logging
 import os
 from contextlib import asynccontextmanager
-from datetime import date
 from pathlib import Path
 from typing import AsyncGenerator, AsyncIterator, Literal
 
@@ -71,13 +70,23 @@ Myself = """
 - Current University: Lovely Professional University (LPU)
 - Current Degree: Bachelor of Technology (B.Tech)
 - Branch: Computer Science and Engineering (CSE)
+- Current stated age: 20 years.
 
 ### Social Media and Online Presence
 
+- Email: akkhantwal12@gmail.com
 - Instagram: @aditya_khantwal01
 - Instagram URL: https://www.instagram.com/aditya_khantwal01/
 - GitHub: https://github.com/algo-07
+- LinkedIn: https://www.linkedin.com/in/aditya-khantwal-374b72382/
 - AI Assistant: https://aditya-ai-assistant-uwcz.onrender.com
+
+### Competitive Programming Profiles
+
+- Codeforces: adityaKhantwal — https://codeforces.com/profile/adityaKhantwal
+- CodeChef: adi_0320 — https://www.codechef.com/users/adi_0320
+- LeetCode: Aditya_Khantwal20 — https://leetcode.com/u/Aditya_Khantwal20/
+- AtCoder: algo_07 — https://atcoder.jp/users/algo_07
 
 ---
 
@@ -89,6 +98,12 @@ Myself = """
 - Specialization: Computer Science and Engineering
 - Status: Currently pursuing.
 
+### Academic Performance
+
+- 1st Semester TGPA: 9.11
+- 2nd Semester TGPA: 9.65
+- Current CGPA: 9.42
+
 ### Academic Objectives
 
 - Improve programming and technical knowledge.
@@ -99,7 +114,8 @@ Myself = """
 
 ## SGRR Public School
 
-- Completed Intermediate education.
+- Class 12 (CBSE): 92.2%.
+- Class 10 (CBSE): 87.2%.
 
 ---
 
@@ -427,21 +443,6 @@ increase in complexity.
 
 ---
 
-# 13. ONLINE PROFILES
-
-### Instagram
-Username: @aditya_khantwal01
-
-URL: https://www.instagram.com/aditya_khantwal01/
-
-### GitHub
-URL: https://github.com/algo-07
-
-### Aditya AI Assistant
-URL: https://aditya-ai-assistant-uwcz.onrender.com
-
----
-
 """
 
 
@@ -488,41 +489,7 @@ def extract_document_text(file_name: str, file_content: bytes) -> str:
     return text
 
 
-def calculate_age(date_of_birth: date, today: date | None = None) -> int:
-    current_date = today or date.today()
-    if date_of_birth > current_date:
-        raise ValueError("Date of birth cannot be in the future.")
-    return current_date.year - date_of_birth.year - (
-        (current_date.month, current_date.day)
-        < (date_of_birth.month, date_of_birth.day)
-    )
-
-
-def _configured_age_context() -> str:
-    birth_date_value = os.getenv("DATE_OF_BIRTH")
-    if birth_date_value:
-        try:
-            birth_date = date.fromisoformat(birth_date_value)
-        except ValueError as error:
-            raise ValueError("DATE_OF_BIRTH must use YYYY-MM-DD format.") from error
-        age = calculate_age(birth_date)
-        return f"Current age: {age} years."
-    return "Age is not available because no date of birth was provided."
-
-
-try:
-    _AGE_CONTEXT = _configured_age_context()
-    _AGE_CONFIG_ERROR: ValueError | None = None
-except ValueError as error:
-    _AGE_CONTEXT = ""
-    _AGE_CONFIG_ERROR = error
-
-
 def build_base_prompt() -> str:
-    if _AGE_CONFIG_ERROR is not None:
-        raise ValueError(
-            "DATE_OF_BIRTH configuration is invalid."
-        ) from _AGE_CONFIG_ERROR
     return f"""
 MASTER INSTRUCTIONS FOR ADITYA AI
 
@@ -536,6 +503,9 @@ learning, and future interests.
 
 When information is unavailable, reply exactly:
 "I don't have that information about Aditya. You can ask him directly."
+
+When asked Aditya's age, answer directly: "Aditya is 20 years old." This is
+his current stated age; do not calculate it or require a date of birth.
 
 OBJECTIVITY AND EVIDENCE-BASED EVALUATION
 
@@ -569,7 +539,6 @@ by a newline and then the answer. Do not include any text before the marker.
 <profile>
 {Myself}
 </profile>
-{_AGE_CONTEXT}
 """
 
 

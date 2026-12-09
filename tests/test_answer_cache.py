@@ -477,6 +477,44 @@ class ChatCacheIntegrationTests(unittest.IsolatedAsyncioTestCase):
             1,
         )
 
+    def test_academic_records_are_present_once_and_consistent(self) -> None:
+        prompt = portfolio.build_system_prompt()
+        academic_facts = (
+            "Class 10 (CBSE): 87.2%.",
+            "Class 12 (CBSE): 92.2%.",
+            "1st Semester TGPA: 9.11",
+            "2nd Semester TGPA: 9.65",
+            "Current CGPA: 9.42",
+        )
+        for fact in academic_facts:
+            with self.subTest(fact=fact):
+                self.assertEqual(portfolio.Myself.count(fact), 1)
+                self.assertEqual(prompt.count(fact), 1)
+
+    def test_contact_and_competitive_profiles_are_present_once(self) -> None:
+        prompt = portfolio.build_system_prompt()
+        profile_details = (
+            "Email: akkhantwal12@gmail.com",
+            "LinkedIn: https://www.linkedin.com/in/aditya-khantwal-374b72382/",
+            "Codeforces: adityaKhantwal — https://codeforces.com/profile/adityaKhantwal",
+            "CodeChef: adi_0320 — https://www.codechef.com/users/adi_0320",
+            "LeetCode: Aditya_Khantwal20 — https://leetcode.com/u/Aditya_Khantwal20/",
+            "AtCoder: algo_07 — https://atcoder.jp/users/algo_07",
+        )
+        for detail in profile_details:
+            with self.subTest(detail=detail):
+                self.assertEqual(portfolio.Myself.count(detail), 1)
+                self.assertEqual(prompt.count(detail), 1)
+
+    def test_age_is_fixed_at_20_without_date_of_birth(self) -> None:
+        with patch.dict(os.environ, {"DATE_OF_BIRTH": "not-a-date"}):
+            prompt = portfolio.build_system_prompt()
+
+        self.assertIn("Current stated age: 20 years.", portfolio.Myself)
+        self.assertIn('answer directly: "Aditya is 20 years old."', prompt)
+        self.assertNotIn("Age is not available", prompt)
+        self.assertNotIn("DATE_OF_BIRTH", prompt)
+
     def tearDown(self) -> None:
         portfolio.answer_cache = self.previous_cache
         portfolio.AsyncGroq = self.previous_groq
@@ -702,32 +740,17 @@ class ChatCacheIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("UNRELATED", answer)
         self.assertEqual(self.cache.stats()["entries"], 0)
 
-    async def test_invalid_date_configuration_returns_service_unavailable(self) -> None:
-        with patch.object(portfolio, "_AGE_CONFIG_ERROR", ValueError("invalid date")):
-            with self.assertLogs("My_Portfolio", level="ERROR"):
-                with self.assertRaises(portfolio.HTTPException) as raised:
-                    await portfolio.chat(
-                        request=Request(
-                            {
-                                "type": "http",
-                                "http_version": "1.1",
-                                "method": "POST",
-                                "scheme": "http",
-                                "path": "/api/chat",
-                                "raw_path": b"/api/chat",
-                                "query_string": b"",
-                                "headers": [],
-                                "client": ("127.0.0.1", 12345),
-                                "server": ("test", 80),
-                            }
-                        ),
-                        messages=json.dumps(
-                            [{"role": "user", "content": "What is Aditya studying?"}]
-                        ),
-                        files=None,
-                    )
-        self.assertEqual(raised.exception.status_code, 503)
-        self.assertEqual(raised.exception.detail, "Server configuration error.")
+    async def test_age_question_uses_stated_age_without_date_of_birth(self) -> None:
+        FakeGroq.content = "RELATED\nAditya is 20 years old."
+        with patch.dict(os.environ, {"DATE_OF_BIRTH": "not-a-date"}):
+            events = await self.request(
+                [{"role": "user", "content": "How old is Aditya?"}]
+            )
+
+        answer = "".join(str(event.get("token", "")) for event in events)
+        self.assertEqual(answer, "Aditya is 20 years old.")
+        system_prompt = FakeGroq.last_messages[0]["content"]
+        self.assertIn('"Aditya is 20 years old."', str(system_prompt))
 
     async def test_trimmed_history_drops_leading_assistant_messages(self) -> None:
         messages = [

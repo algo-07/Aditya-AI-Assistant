@@ -65,10 +65,8 @@ uv run --project .\week2\mini_project uvicorn My_Portfolio:app --app-dir .\week2
 Open http://127.0.0.1:8000 in your browser. Your profile, chat messages, and
 attached documents are sent to Groq when you send a chat message.
 
-To let the assistant answer age questions, add `DATE_OF_BIRTH` to the same
-`.env` file using `YYYY-MM-DD` format. The app calculates the current age from
-today's date and sends the age (not the birth date) to Groq. Set the same
-variable as a secret environment variable in Render if deploying there.
+The assistant answers age questions using Aditya's stated age of 20 years. No
+date-of-birth environment variable is needed.
 
 ## Deploy on Render
 
